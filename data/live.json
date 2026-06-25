@@ -1,12 +1,10 @@
 {
   "updatedAt": null,
   "timezone": "Asia/Seoul",
-  "stocks": {
-    "samsung": null,
-    "skhynix": null,
-    "micron": null
-  },
+  "stocks": { "samsung": null, "skhynix": null, "micron": null },
+  "categories": [],
   "news": [],
-  "newsStats": { "total24h": 0, "7d": 0, "30d": 0 },
+  "trending": [],
+  "newsStats": { "total": 0, "total24h": 0, "7d": 0, "30d": 0 },
   "health": []
 }

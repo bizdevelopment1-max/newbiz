@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /**
- * 메모리 대시보드 라이브 데이터 크롤러 (Node 18+, 의존성 없음)
+ * 메모리 대시보드 라이브 크롤러 (Node 18+, 의존성 없음)
  *
- * 수집:
+ * 대시보드를 "전면 동적화"하기 위해 가능한 한 많은 콘텐츠를 실시간 수집합니다.
  *  - 메모리 3사 주가: Yahoo Finance v8 chart API
- *  - 메모리 뉴스: Google News RSS
+ *  - 카테고리별 메모리 뉴스: Google News RSS (DRAM/NAND/HBM/공급/AI수요/제조사)
+ *  - 트렌딩 키워드: 수집된 뉴스 제목에서 빈도 추출
+ *  - 뉴스 통계: 24h / 7d / 30d 건수
  * 출력: data/live.json (UTF-8, BOM 없음)
  *
- * 사내 프록시 환경에서는 Node fetch가 환경변수 프록시를 무시하므로
- *   NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://... node scripts/crawl.mjs
- * 가 필요할 수 있습니다(그래도 Yahoo는 차단될 수 있음).
+ * 사내 프록시 환경: NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://... node scripts/crawl.mjs
+ * (그래도 Yahoo는 차단될 수 있으며, 실패 시 graceful 처리됩니다.)
  */
 import { writeFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -29,7 +30,21 @@ const TICKERS = [
   { id: "micron", label: "Micron", symbol: "MU" },
 ];
 
-const NEWS_QUERIES = ["DRAM 가격", "메모리 반도체", "HBM", "낸드플래시", "메모리 슈퍼사이클"];
+const CATEGORIES = [
+  { id: "dram", label: "DRAM 가격", queries: ["DRAM 가격", "D램 가격 인상"] },
+  { id: "nand", label: "낸드플래시", queries: ["낸드플래시 가격", "NAND 가격"] },
+  { id: "hbm", label: "HBM", queries: ["HBM", "HBM3E"] },
+  { id: "supply", label: "공급·슈퍼사이클", queries: ["메모리 공급 부족", "메모리 슈퍼사이클", "메모리 감산"] },
+  { id: "aidemand", label: "AI 수요", queries: ["AI 메모리 수요", "데이터센터 메모리"] },
+  { id: "makers", label: "제조사", queries: ["삼성전자 메모리 반도체", "SK하이닉스 HBM", "마이크론 메모리"] },
+];
+
+const STOPWORDS = new Set([
+  "메모리", "반도체", "가격", "기자", "단독", "속보", "종합", "영상", "사진", "포토",
+  "전망", "관련", "위해", "오늘", "내년", "올해", "지난", "최근", "역대", "사상",
+  "the", "and", "for", "with", "from", "that", "this", "are", "will", "has",
+  "내용", "공개", "발표", "이유", "분석", "이번", "최대", "역시", "다시",
+]);
 
 const health = [];
 function note(step, ok, msg) {
@@ -86,7 +101,7 @@ async function collectStocks() {
   const stocks = {};
   for (const t of TICKERS) {
     try {
-      stocks[t.id] = await fetchStock(t.symbol);
+      stocks[t.id] = { ...(await fetchStock(t.symbol)), label: t.label };
       note(`주가:${t.label}`, true, `${stocks[t.id].latestClose} (${stocks[t.id].changePct}%)`);
     } catch (e) {
       stocks[t.id] = null;
@@ -118,80 +133,125 @@ function parseRSS(xml) {
       const mm = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`).exec(block);
       return mm ? mm[1] : "";
     };
-    const rawTitle = pick("title");
-    const title = decodeEntities(rawTitle);
+    const title = decodeEntities(pick("title"));
     if (!title) continue;
-    const link = decodeEntities(pick("link"));
-    const pubDate = pick("pubDate").trim();
-    const source = decodeEntities(pick("source"));
-    items.push({ title, link, pubDate, source });
+    items.push({
+      title,
+      link: decodeEntities(pick("link")),
+      pubDate: pick("pubDate").trim(),
+      source: decodeEntities(pick("source")),
+    });
   }
   return items;
 }
 
 function ymd(dateStr) {
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return "";
-  return d.toISOString().slice(0, 10);
+  return isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
 }
 
-async function collectNews() {
-  const seen = new Set();
-  const all = [];
-  for (const q of NEWS_QUERIES) {
+async function fetchCategory(cat, seen) {
+  const items = [];
+  for (const q of cat.queries) {
     const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:30d")}&hl=ko&gl=KR&ceid=KR:ko`;
     try {
       const xml = await fetchText(url);
-      const items = parseRSS(xml);
-      let added = 0;
-      for (const it of items) {
+      for (const it of parseRSS(xml)) {
         const key = it.title.replace(/\s+/g, " ").toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
-        all.push({
+        items.push({
           title: it.title,
           link: it.link,
           source: it.source,
           date: ymd(it.pubDate),
           ts: new Date(it.pubDate).getTime() || 0,
-          query: q,
+          category: cat.id,
         });
-        added++;
       }
-      note(`뉴스:${q}`, true, `${added}건 추가`);
     } catch (e) {
-      note(`뉴스:${q}`, false, e.message);
+      note(`뉴스:${cat.label}/${q}`, false, e.message);
     }
     await sleep(400);
   }
+  items.sort((a, b) => b.ts - a.ts);
+  note(`뉴스:${cat.label}`, items.length > 0, `${items.length}건`);
+  return items;
+}
+
+function extractTrending(allNews) {
+  const counts = new Map();
+  for (const n of allNews) {
+    const tokens = n.title
+      .replace(/[^가-힣a-zA-Z0-9 ]/g, " ")
+      .split(/\s+/)
+      .map((t) => t.trim())
+      .filter((t) => {
+        if (!t) return false;
+        const lower = t.toLowerCase();
+        if (STOPWORDS.has(lower)) return false;
+        const isHangul = /[가-힣]/.test(t);
+        return isHangul ? t.length >= 2 : t.length >= 3;
+      });
+    const uniq = new Set(tokens.map((t) => t.toLowerCase()));
+    for (const u of uniq) {
+      const display = tokens.find((t) => t.toLowerCase() === u) || u;
+      const cur = counts.get(u) || { term: display, count: 0 };
+      cur.count += 1;
+      counts.set(u, cur);
+    }
+  }
+  return [...counts.values()]
+    .filter((c) => c.count >= 2)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 14);
+}
+
+async function collectNews() {
+  const seen = new Set();
+  const categories = [];
+  let all = [];
+  for (const cat of CATEGORIES) {
+    const items = await fetchCategory(cat, seen);
+    all = all.concat(items);
+    categories.push({
+      id: cat.id,
+      label: cat.label,
+      count: items.length,
+      items: items.slice(0, 12).map(({ ts, category, ...rest }) => rest),
+    });
+  }
 
   all.sort((a, b) => b.ts - a.ts);
-
   const now = Date.now();
   const within = (ms) => all.filter((n) => n.ts && now - n.ts <= ms).length;
   const newsStats = {
+    total: all.length,
     total24h: within(24 * 3600e3),
     "7d": within(7 * 24 * 3600e3),
     "30d": within(30 * 24 * 3600e3),
   };
 
-  const news = all.slice(0, 30).map(({ ts, query, ...rest }) => rest);
-  return { news, newsStats };
+  const trending = extractTrending(all);
+  const news = all.slice(0, 40).map(({ ts, ...rest }) => rest);
+  return { categories, news, trending, newsStats };
 }
 
 /* ---------- 메인 ---------- */
 async function main() {
   const stocks = await collectStocks();
-  const { news, newsStats } = await collectNews();
+  const { categories, news, trending, newsStats } = await collectNews();
 
   const okCount = health.filter((h) => h.ok).length;
-  console.log(`\n수집 완료: ${okCount}/${health.length} 성공, 뉴스 ${news.length}건`);
+  console.log(`\n수집 완료: ${okCount}/${health.length} 단계 성공, 뉴스 ${news.length}건, 트렌딩 ${trending.length}개`);
 
   const payload = {
     updatedAt: new Date().toISOString(),
     timezone: "Asia/Seoul",
     stocks,
+    categories,
     news,
+    trending,
     newsStats,
     health,
   };

@@ -1,78 +1,20 @@
 {
   "meta": {
-    "title": "메모리 원가 전가 대시보드",
-    "subtitle": "메모리 가격 폭등이 PC·스마트폰 소비자 가격에 미치는 영향",
-    "primarySource": "J.P. Morgan North America Economic Research",
-    "primarySourceDate": "2026-06-18",
-    "currency": "KRW"
+    "title": "메모리 마켓 라이브",
+    "subtitle": "메모리 가격·뉴스를 매일 자동 크롤링하는 실시간 대시보드"
   },
-  "hero": {
-    "costSharePct": 7,
-    "memoryPriceIncreasePct": 350,
-    "passThroughPct": 100,
-    "retailIncreasePct": 24.5,
-    "formula": "7% × ~350% × 100% = 최소 +24%"
-  },
-  "kpis": [
-    {
-      "id": "costShare",
-      "label": "단말 원가 중 메모리 비중",
-      "value": 7,
-      "suffix": "%",
-      "detail": "DRAM 약 4% + NAND 약 3%. PC·스마트폰 소매가에서 메모리가 차지하는 평균 비중.",
-      "source": "J.P. Morgan (2026-06-18)"
-    },
-    {
-      "id": "memoryPrice",
-      "label": "메모리 단가 인상폭",
-      "value": 350,
-      "prefix": "~",
-      "suffix": "%",
-      "detail": "AI 수요로 촉발된 슈퍼사이클. 일부 품목은 분기 +298%까지 기록.",
-      "source": "TrendForce / Omdia"
-    },
-    {
-      "id": "retail",
-      "label": "예상 소매가 인상",
-      "value": 24.5,
-      "prefix": "최소 +",
-      "suffix": "%",
-      "detail": "전가율 100% 가정 시 7% × 350% = +24.5%. 단말 종류별로 편차.",
-      "source": "JPM 모델"
-    },
-    {
-      "id": "marketSize",
-      "label": "2026 메모리 시장 규모",
-      "value": 594.7,
-      "prefix": "$",
-      "suffix": "B",
-      "detail": "DRAM $418.6B + HBM $54.6B 포함. 2025년 대비 약 +49%.",
-      "source": "BofA / Omdia"
-    },
-    {
-      "id": "pcShipments",
-      "label": "2026 PC 출하 전망",
-      "value": -11.3,
-      "suffix": "%",
-      "detail": "284.7M → 252.5M대. 메모리 가격 급등에 따른 수요 둔화.",
-      "source": "IDC / Gartner"
-    },
-    {
-      "id": "phoneShipments",
-      "label": "2026 스마트폰 출하 전망",
-      "value": -2,
-      "suffix": "%",
-      "detail": "메모리 BOM 상승분 일부를 사양 하향으로 흡수, PC 대비 충격 완화.",
-      "source": "Counterpoint"
+  "background": {
+    "title": "배경: 메모리 원가 전가 메커니즘",
+    "desc": "아래 수치는 자동 크롤링 대상이 아닌, 명시된 출처 기준의 배경 가정값입니다. 시뮬레이터에서 직접 조절해 볼 수 있습니다.",
+    "formula": {
+      "costSharePct": 7,
+      "priceIncreasePct": 350,
+      "passThroughPct": 100,
+      "retailIncreasePct": 24.5,
+      "expression": "7% × ~350% × 100% = 최소 +24%",
+      "source": "J.P. Morgan North America Economic Research",
+      "sourceDate": "2026-06-18"
     }
-  ],
-  "costDonut": {
-    "segments": [
-      { "label": "DRAM", "value": 4, "color": "#1428a0" },
-      { "label": "NAND", "value": 3, "color": "#3b82f6" },
-      { "label": "기타 부품·제조·마진", "value": 93, "color": "#cbd5e1" }
-    ],
-    "note": "단말 소매가 100% 기준. 메모리(DRAM+NAND)는 약 7%."
   },
   "simulator": {
     "defaults": { "costSharePct": 7, "priceIncreasePct": 350, "passThroughPct": 100 },
@@ -87,137 +29,10 @@
       { "id": "laptop", "label": "노트북", "basePrice": 1800000 }
     ]
   },
-  "priceSurge": {
-    "quarters": [
-      {
-        "id": "q1",
-        "label": "2026 Q1",
-        "bars": [
-          { "label": "PC DRAM", "value": 100, "note": "분기 기록" },
-          { "label": "일반 DRAM", "value": 92 },
-          { "label": "LPDDR", "value": 90 },
-          { "label": "서버 DRAM", "value": 65 },
-          { "label": "NAND", "value": 57 },
-          { "label": "eSSD", "value": 55 }
-        ]
-      },
-      {
-        "id": "q2",
-        "label": "2026 Q2",
-        "bars": [
-          { "label": "일부 DRAM", "value": 89 },
-          { "label": "NAND", "value": 75 },
-          { "label": "일반 DRAM", "value": 63 },
-          { "label": "서버 DRAM", "value": 60 }
-        ]
-      }
-    ],
-    "ddr5Spot": {
-      "label": "DDR5 현물가 (8Gb 환산, USD)",
-      "points": [
-        { "label": "2025.09", "value": 6.84 },
-        { "label": "2025.12", "value": 27.20 },
-        { "label": "2026.1Q(전망)", "value": 38.00 }
-      ],
-      "note": "한 분기 +298%"
-    }
-  },
-  "causes": {
-    "title": "원인: AI가 메모리 공급을 잠식",
-    "items": [
-      { "label": "데이터센터 메모리 소비 비중", "value": "70%" },
-      { "label": "AI가 차지하는 DRAM 웨이퍼", "value": "20%" },
-      { "label": "HBM 웨이퍼 비중", "value": "23%" },
-      { "label": "3사 DRAM 점유율", "value": ">95%" },
-      { "label": "2026 DRAM 공급 증가", "value": "+16%", "note": "평년 이하" },
-      { "label": "2026 NAND 공급 증가", "value": "+17%", "note": "평년 이하" }
-    ]
-  },
-  "deviceImpact": {
-    "phone": {
-      "title": "스마트폰",
-      "points": [
-        "메모리 BOM 비중 >20% (중급, 기존 10~15%)",
-        "저가 모델 메모리 BOM 25~30%",
-        "전체 BOM +25%",
-        "플래그십 원가 +$150~200",
-        "출하 -2%",
-        "저가폰 4GB 회귀 우려"
-      ]
-    },
-    "pc": {
-      "title": "PC",
-      "points": [
-        "출하 -11.3% (284.7M → 252.5M)",
-        "노트북 -12% (192.2M)",
-        "시장 가치 $274B (단가 상승으로 증가)",
-        "DDR5 +70% YoY (일부 +170%)",
-        "Dell 가격 +15~20%",
-        "Lenovo 1월 인상"
-      ]
-    }
-  },
-  "timeline": [
-    {
-      "period": "2025 H2",
-      "title": "AI·HBM 폭발, capa 전환",
-      "detail": "AI 가속기 수요로 HBM 생산능력 확대. 범용 DRAM/NAND 라인이 HBM으로 전환되며 공급 축소 시작."
-    },
-    {
-      "period": "2026 Q1",
-      "title": "계약가 사상 최대 인상",
-      "detail": "PC DRAM 분기 +100% 기록. LPDDR·서버 DRAM·NAND 전 품목 동반 급등."
-    },
-    {
-      "period": "2026 Q2",
-      "title": "소비자 가격 전가 본격화",
-      "detail": "J.P. Morgan(6/18): 메모리 원가 인상이 PC·스마트폰 소매가로 전가되기 시작."
-    },
-    {
-      "period": "2026 연간",
-      "title": "시장 $594.7B, 수요 둔화",
-      "detail": "PC -11.3%, 스마트폰 -2%. 메모리 시장은 단가 상승으로 사상 최대 규모."
-    },
-    {
-      "period": "2027",
-      "title": "부족 지속, 시장 $790.4B",
-      "detail": "공급 부족이 하반기까지 이어질 전망. 메모리 시장 추가 성장."
-    },
-    {
-      "period": "2028~",
-      "title": "일부 완화하나 뉴노멀",
-      "detail": "공급 정상화로 가격 압력 일부 완화. 다만 고 ASP 구조가 새로운 표준으로 정착."
-    }
-  ],
-  "marketSize": {
-    "bars": [
-      { "label": "2025", "value": 398, "note": "추정" },
-      { "label": "2026", "value": 594.7 },
-      { "label": "2027", "value": 790.4 }
-    ],
-    "extras": [
-      { "label": "DRAM 2026", "value": "$418.6B" },
-      { "label": "HBM 2026", "value": "$54.6B (+58%)" },
-      { "label": "BofA: DRAM YoY", "value": "+51%" },
-      { "label": "BofA: NAND YoY", "value": "+45%" }
-    ]
-  },
-  "stocks": {
-    "tickers": [
-      { "id": "samsung", "label": "삼성전자", "symbol": "005930.KS", "currency": "KRW" },
-      { "id": "skhynix", "label": "SK하이닉스", "symbol": "000660.KS", "currency": "KRW" },
-      { "id": "micron", "label": "Micron", "symbol": "MU", "currency": "USD" }
-    ]
-  },
   "sources": [
-    "J.P. Morgan North America Economic Research (2026-06-18)",
-    "TrendForce",
-    "IDC",
-    "Counterpoint Research",
-    "Omdia",
-    "Gartner",
-    "Bank of America (BofA)",
-    "TechInsights",
-    "SK hynix Newsroom"
-  ]
+    "주가: Yahoo Finance (실시간 크롤링)",
+    "뉴스: Google News RSS (실시간 크롤링)",
+    "배경 수치: J.P. Morgan North America Economic Research (2026-06-18)"
+  ],
+  "disclaimer": "주가·뉴스는 매일 자동 크롤링되며, 배경 수치는 명시된 출처 기준 값입니다. 본 대시보드는 정보 제공용이며 투자 조언이 아닙니다."
 }

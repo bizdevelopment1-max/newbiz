@@ -1,0 +1,50 @@
+name: Crawl & Deploy to Pages
+
+on:
+  push:
+    branches: [main, claude/memory-dashboard-cleanup-nndm9i]
+  schedule:
+    # 매일 23:30 UTC = 08:30 KST 자동 재크롤링·재배포
+    - cron: "30 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Crawl fresh live data
+        run: node scripts/crawl.mjs || echo "크롤 실패 — 기존 live.json으로 배포"
+
+      - name: Configure Pages (auto-enable)
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
