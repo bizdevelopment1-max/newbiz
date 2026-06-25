@@ -1,0 +1,45 @@
+name: Crawl live data
+
+on:
+  schedule:
+    # 매일 23:30 UTC = 08:30 KST
+    - cron: "30 23 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "data/live.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: crawl
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run crawler
+        run: node scripts/crawl.mjs
+
+      - name: Commit updated live data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain data/live.json)" ]; then
+            git add data/live.json
+            git commit -m "chore(data): refresh live.json [skip ci]"
+            git push
+          else
+            echo "live.json 변경 없음 — 커밋 건너뜀"
+          fi

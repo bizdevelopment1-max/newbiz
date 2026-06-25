@@ -1,0 +1,12 @@
+{
+  "updatedAt": null,
+  "timezone": "Asia/Seoul",
+  "stocks": {
+    "samsung": null,
+    "skhynix": null,
+    "micron": null
+  },
+  "news": [],
+  "newsStats": { "total24h": 0, "7d": 0, "30d": 0 },
+  "health": []
+}
